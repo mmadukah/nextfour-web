@@ -204,6 +204,15 @@ const crumbs = [
     .next .date { margin: 2px 0 6px; font-size: clamp(26px, 3vw, 34px); font-weight: 800; font-stretch: 110%; line-height: 1.05; letter-spacing: -0.01em; }
     .next dd { margin: 0; font-size: 16px; text-wrap: pretty; }
     .next dd.small-dd { padding-top: 10px; font-size: 14px; opacity: 0.8; }
+    /* Once the next-night card no longer fits beside the title (phones,
+       narrow tablets), it goes straight after the facts, ahead of the
+       buttons: the date a player came for, before anything about the app. */
+    @media (max-width: 960px) {
+      .hero { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 20px; }
+      .hero > .lead-col { display: contents; }
+      .next { order: 1; flex: none; align-self: stretch; }
+      .acts, .act-note, .share { order: 2; }
+    }
 
     .body { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding-bottom: 48px; }
     .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
@@ -331,10 +340,15 @@ const crumbs = [
         <div><dt>Visitors</dt><dd class={visitorFact.length > 14 ? 'long' : undefined}>{visitorFact === 'See below' ? <a href="#visit-h">See below</a> : visitorFact}</dd></div>
       </dl>
       <div class="acts">
-        <a class="act lime" href={openLink('club', club.id, 'club-open')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>
-          Open in the app
-        </a>
+        {/* A claimed club has its nights and players in the app, so the app
+            leads. An unclaimed one has nothing there yet: the club's own
+            facts lead, and the app is offered as a follow, last. */}
+        {club.claimed && (
+          <a class="act lime" href={openLink('club', club.id, 'club-open')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>
+            Open in the app
+          </a>
+        )}
         {website && (
           <a class="act" href={website.href} rel="noopener" target="_blank">
             {website.label}
@@ -345,16 +359,25 @@ const crumbs = [
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8-8-2z"></path></svg>
           {several ? 'See the venues' : 'Directions'}
         </a>
+        {!club.claimed && (
+          // Its own src, club-follow, so its clicks and installs read apart
+          // from the old lead button's club-open.
+          <a class="act soft" href={openLink('club', club.id, 'club-follow')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>
+            Follow in the app
+          </a>
+        )}
       </div>
-      <p class="act-note">
-        Follow it in the app to hear when it adds a session.
-        {otherLinks.length > 0 && <> Also on {otherLinks.map((l, i) => <>{i > 0 && ' and '}<a href={l.href} rel="noopener" target="_blank">{l.label}</a></>)}.</>}
-      </p>
+      {otherLinks.length > 0 && (
+        <p class="act-note">
+          Also on {otherLinks.map((l, i) => <>{i > 0 && ' and '}<a href={l.href} rel="noopener" target="_blank">{l.label}</a></>)}.
+        </p>
+      )}
       {!club.claimed && (
         // A player who plays here is the club's best route to NextFour, so the
         // ask sits in the hero, where a phone visitor sees it without scrolling.
         <div class="share" id="share" data-text={shareText} data-url={shareUrl} data-title={`${club.name} on NextFour`}>
-          <p><strong>Play here?</strong> Ask whoever runs the nights to put them on NextFour. It's free for them.</p>
+          <p><strong>Play here?</strong> {club.name} isn't on NextFour yet. If your organiser puts it on, everyone pegs on and picks from their phone. Free for the club.</p>
           <div class="share-actions">
             <a class="share-btn" href={whatsappHref} rel="noopener" target="_blank">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"></path></svg>
@@ -494,7 +517,7 @@ const crumbs = [
             {claimUrl ? (
               <ol class="steps">
                 <li><span class="n">1</span><span><strong>Send us your details</strong><span class="muted">A minute here, no app needed.</span></span></li>
-                <li><span class="n">2</span><span><strong>We check and email you a link</strong><span class="muted">Every claim is checked by hand, usually within a day.</span></span></li>
+                <li><span class="n">2</span><span><strong>We check and email you a link</strong><span class="muted">Every claim is checked by hand, usually within a day. We'll help you set up your first night if you'd like.</span></span></li>
                 <li><span class="n">3</span><span><strong>Open it in the NextFour app</strong><span class="muted">Free on iPhone and Android. The club and its nights are yours to manage.</span></span></li>
               </ol>
             ) : (
@@ -608,7 +631,7 @@ const crumbs = [
       })();
     </script>
   )}
-  <!-- An unclaimed club's page is often found by its own organiser, so its banner speaks to them. -->
+  <!-- The claim box speaks to an unclaimed club's organiser; this banner speaks to its players. -->
   <AppFeaturesCompact variant={club.claimed ? 'claimed' : 'unclaimed'} clubName={club.name} src={club.claimed ? 'club-claimed' : 'club-unclaimed'} clubId={club.id} />
 
 </Directory>

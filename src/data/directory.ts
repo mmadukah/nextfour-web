@@ -544,12 +544,25 @@ export function checkedText(d: Date | null): string | null {
   return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 }
 
-/** The town for a page title: the last part of an address before the postcode. */
+/**
+ * The town for a page title: the last part of an address before the
+ * postcode, or the area's name when that part doesn't look like a town.
+ * Some stored addresses are cut short ("Lon", "Sta", "Alba / S") or carry a
+ * postcode ("London W7"); a wrong town in a title is worse than the area.
+ */
 export function townOf(venue: RawVenue, fallback: string): string {
   const parts = (venue.address ?? '').split(',').map((p) => p.trim()).filter(Boolean);
   const postcode = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
   const usable = parts.filter((p) => !postcode.test(p) && !/^(UK|United Kingdom|England|Wales|Scotland)$/i.test(p));
-  return usable.length > 1 ? usable[usable.length - 1] : fallback;
+  if (usable.length < 2) return fallback;
+  // "Cheadle SK8 7JY", "London W7", "MIDDX UB2 5": drop a trailing (part) postcode.
+  const town = usable[usable.length - 1].replace(/\s+[A-Z]{1,2}\d[A-Z\d]?(\s+\d[A-Z]{0,2})?$/i, '').trim();
+  return looksLikeTown(town) ? town : fallback;
+}
+
+/** At least four letters, no digits or slashes, not shouting, not a club's name. */
+function looksLikeTown(s: string): boolean {
+  return s.length >= 4 && !/[\d/]/.test(s) && s !== s.toUpperCase() && !/badminton|club/i.test(s);
 }
 
 /** The nearest other areas that have pages, for internal links. */

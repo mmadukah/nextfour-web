@@ -27,13 +27,13 @@ const anyStoreLive = PLAY_URL !== null || APP_STORE_URL !== null;
 <Base
   title="Open in the NextFour app"
   description="Open this club or session in the NextFour app."
-  ogDescription="See who's going, and join in the NextFour app."
+  ogDescription="Follow clubs, find games and take your turn to pick in the NextFour app."
 >
   <meta slot="head" name="robots" content="noindex" />
 
   <main class="card" id="open">
     <h1 id="title">Get the NextFour app</h1>
-    <p id="intro">Install NextFour to see who's going, take your turn to pick and join club nights.</p>
+    <p id="intro">Install NextFour to follow clubs, find games near you and take your turn to pick.</p>
 
     {PLAY_URL && <a id="play" class="btn" href={PLAY_URL}>Get it on Google Play</a>}
     {APP_STORE_URL && (
