@@ -11,5 +11,8 @@ export const GET: APIRoute = async () => {
     ...dir.clubs.flatMap((c) => c.nights.map((n) => [n.id, `${c.name}, ${dayText(n)} at ${n.start}`])),
     ...dir.dropIns.flatMap((v) => v.sessions.map((s) => [s.id, `${s.title} at ${v.venueName}`])),
   ]);
-  return new Response(JSON.stringify({ club, session }), { headers: { 'Content-Type': 'application/json' } });
+  // Clubs someone runs on NextFour: only there does the app show sessions and
+  // who's going, so /open promises that only for these.
+  const claimedClubs = dir.clubs.filter((c) => c.claimed).map((c) => c.id);
+  return new Response(JSON.stringify({ club, session, claimedClubs }), { headers: { 'Content-Type': 'application/json' } });
 };

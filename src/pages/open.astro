@@ -77,20 +77,27 @@ const anyStoreLive = PLAY_URL !== null || APP_STORE_URL !== null;
     // Words for the club or session, named once its name arrives. The app
     // knows the id even when the names file does not (a club published since
     // the last deploy), so the hand-off works either way.
-    const describe = (name) => {
+    // A club nobody runs on NextFour yet has no sessions or players in the
+    // app, so it is offered as a follow, not "see who's going". Unknown
+    // (names not loaded) reads as unclaimed: never promise more than is there.
+    const describe = (name, claimed) => {
       const what = name || (kind === 'club' ? 'the club' : 'the session');
+      const club = name || 'the club';
       document.getElementById('title').textContent = name ? 'Open ' + name + ' in NextFour' : 'Open in NextFour';
-      document.getElementById('intro').textContent = kind === 'club'
-        ? 'Install NextFour to see ' + (name ? name + "'s" : "the club's") + " sessions and who's going, then join in."
-        : "Install NextFour to see who's going to " + what + ', then join in.';
+      document.getElementById('intro').textContent = kind !== 'club'
+        ? "Install NextFour to see who's going to " + what + ', then join in.'
+        : claimed
+          ? 'Install NextFour to see ' + club + "'s sessions and who's going, then join in."
+          : 'Install NextFour and follow ' + club + ". You'll hear when it starts running its nights on NextFour, and you can find other games near you meanwhile.";
       document.querySelectorAll('#steps .what').forEach((el) => { el.textContent = what; });
     };
 
     if (id) {
-      describe(null);
+      describe(null, false);
       fetch('/open-names.json').then((r) => r.json()).then((names) => {
         const name = names[kind] && names[kind][id];
-        if (name) describe(name);
+        const claimed = (names.claimedClubs || []).includes(id);
+        if (name || claimed) describe(name, claimed);
       }).catch(() => {});
       document.getElementById('steps').hidden = false;
       document.querySelector('#steps .carried').hidden = !CARRIED;
