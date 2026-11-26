@@ -30,7 +30,12 @@
 }
 .night-line.hl .nl-day { background: var(--hl-bg); color: var(--hl-fg); }
 /* A row that runs today, on the club page: lime outline and day label. */
-.night-line.tonight { box-shadow: inset 0 0 0 2px var(--hl-bg); }
+.night-line.tonight { position: relative; box-shadow: inset 0 0 0 2px var(--hl-bg); }
+/* Sits on the row's top border, so the row lays out exactly like the others. */
+.nl-tonight {
+  position: absolute; top: -8px; right: 16px; padding: 1px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; line-height: 16px; background: var(--hl-bg); color: var(--hl-fg);
+}
 .night-line.tonight .nl-day { background: var(--hl-bg); color: var(--hl-fg); }
 /* The days a row runs: filled cells play, outlined ones don't; the filtered day turns lime. */
 .day-strip { flex: 0 0 auto; display: flex; gap: 3px; }

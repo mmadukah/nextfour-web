@@ -41,9 +41,8 @@ const membersOnly = detail && clubTakesNewPlayers && !n.takingNewPlayers;
     )}
   <span class="nl-time"><b>{timeRange(n)}</b>{duration && <small>{duration}</small>}</span>
   <LevelBars range={levelBars(n)} label={n.levels} />
-  {n.grade
-    ? <span class="nl-grade">{n.grade}{tonight && <span class="tn"> · Tonight</span>}</span>
-    : tonight && <span class="nl-grade tn">Tonight</span>}
+  {n.grade && <span class="nl-grade">{n.grade}</span>}
+  {tonight && <span class="nl-tonight tn">Tonight</span>}
   {(price || membersOnly) && (
     <span class="nl-extra">
       {price}
