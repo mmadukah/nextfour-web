@@ -10,11 +10,12 @@ import Directory from '../../../layouts/Directory.astro';
 import { offerLd } from '../../../data/event-ld';
 import AppFeaturesCompact from '../../../components/directory/AppFeaturesCompact.astro';
 import NightLine from '../../../components/directory/NightLine.astro';
+import LevelBars from '../../../components/directory/LevelBars.astro';
 import VenueMap from '../../../components/directory/VenueMap.astro';
 import {
   getDirectory, clubDaysText, checkedText, shortDate, townOf, nearbyClubs, nextDate, sortedRows, dayRows,
   addressLines, clubTimeText, clubDaysShort, fitTitle, fitDescription, slugify, openLink, soonest, longDate, timeRange, pounds,
-  DAY_NAMES, SHORT_DAYS, WEEK_ORDER, claimEndpoint, type Club,
+  DAY_NAMES, SHORT_DAYS, WEEK_ORDER, claimEndpoint, londonToday, weekRunText, daysPlural, levelBars, type Club,
 } from '../../../data/directory';
 
 export async function getStaticPaths() {
@@ -65,8 +66,32 @@ const summary = [
   `It plays at ${club.venue.name}${otherVenues.length ? ` and ${otherVenues.length === 1 ? otherVenues[0].name : `${otherVenues.length} other venues`}` : ''}${days ? ` on ${days}` : ''}${club.courts ? `, on ${club.courts} court${club.courts === 1 ? '' : 's'}` : ''}.`,
   club.levels !== 'All levels' ? `Sessions are for ${club.levels.toLowerCase()} players.` : '',
 ].filter(Boolean).join(' ');
+// On the page only; the structured data keeps the summary as it was.
+const intro = eachNightGraded(sortedRows(club)) ? `${summary} Each night is a different grade.` : summary;
 
 const rows = sortedRows(club);
+// Every weekly night has its own grade (Coulsdon & Purley: Grade 1 to 5).
+function eachNightGraded(r: ReturnType<typeof sortedRows>): boolean {
+  const grades = r.map((x) => x.night.grade);
+  return r.length > 1 && grades.every(Boolean) && new Set(grades).size === r.length;
+}
+const graded = eachNightGraded(rows);
+const hasGrades = club.nights.some((n) => n.grade);
+// "Beginner to Advanced" across the club hides a Tuesday that is Grade 1
+// Advanced, so when nights differ the strip says so, and a newer player is
+// pointed at the night (or two) that starts at Beginner.
+const levelsVary = new Set(club.nights.map((n) => n.levels)).size > 1;
+const levelFact = levelsVary ? 'Varies by night' : club.levels;
+const newerPlayers = (() => {
+  if (!levelsVary) return null;
+  const easy = rows.filter((r) => r.day != null && r.night.levelRange[0] === 1);
+  if (easy.length === 0 || easy.length > 2) return null;
+  const words = (l: string) => (l === 'All levels' ? 'for all levels' : l);
+  if (easy.length === 2 && easy[0].night.levels === easy[1].night.levels) {
+    return `${DAY_NAMES[easy[0].day!]} and ${DAY_NAMES[easy[1].day!]} are ${words(easy[0].night.levels)}.`;
+  }
+  return `${easy.map((r) => `${DAY_NAMES[r.day!]} is ${words(r.night.levels)}`).join(', and ')}.`;
+})();
 const playDays = new Set(rows.map((r) => r.day).filter((d) => d != null));
 const directionsUrl = directionsTo(club.venue);
 const [website, ...otherLinks] = club.links;
@@ -85,6 +110,8 @@ const visitorFact = (() => {
     if (free && amount) return `First visit free, then ${amount}`;
     if (amount) return amount;
     if (free) return 'First visit free';
+    // Short terms fit the strip as the club wrote them ("3 sessions, then join").
+    if (visitorPolicy.length <= 40) return visitorPolicy;
     return 'See below';
   }
   if (prices.length === 1) return prices[0]!;
@@ -94,6 +121,22 @@ const visitorFact = (() => {
 const time = clubTimeText(club);
 // The next night, for the card beside the title.
 const next = soonest(club.nights.map((night) => ({ night })), new Date());
+// "Tonight", worked out in UK time when the page is built (nightly at 03:30
+// UTC, so it holds all day). A script below takes it off again if the page
+// is served on a later day than it was built for.
+const todayIso = londonToday(new Date());
+const todayDay = new Date(`${todayIso}T12:00:00Z`).getUTCDay();
+const nextIsTonight = next?.date === todayIso;
+// The note under the next night: the club's whole week, not just that night's.
+const weekDays = [...new Set(club.nights.flatMap((n) => n.days))];
+const scheduleNote = (() => {
+  if (!next) return '';
+  const n = next.item.night;
+  const when = weekDays.length > 1
+    ? `Club nights ${weekRunText(weekDays) ?? `on ${daysPlural(weekDays.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)))}`}`
+    : n.days.length ? `Every ${DAY_NAMES[n.days[0]]}` : 'One-off';
+  return `${when}${club.claimed ? '' : ', from the club’s published times'}.`;
+})();
 // "Claim Chew Park Keynsham": the name without its "Badminton Club" tail.
 const shortName = club.name.replace(/\s+Badminton Club\b.*$/i, '') || club.name;
 // The web claim form posts here (docs/plans/WEB_CLUB_CLAIM.md in the app
@@ -199,20 +242,20 @@ const crumbs = [
       flex: 1 1 300px; align-self: flex-start; margin: 0; padding: 24px; border-radius: 20px; background: var(--chip-bg); color: var(--chip-fg);
       display: flex; flex-direction: column; gap: 6px;
     }
-    .next dt { font-size: 14px; font-weight: 700; opacity: 0.8; display: flex; align-items: center; gap: 8px; }
+    .next dt { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--chip-fg) 80%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .next dt svg { color: var(--hl-bg); }
     .next .date { margin: 2px 0 6px; font-size: clamp(26px, 3vw, 34px); font-weight: 800; font-stretch: 110%; line-height: 1.05; letter-spacing: -0.01em; }
     .next dd { margin: 0; font-size: 16px; text-wrap: pretty; }
     .next dd.small-dd { padding-top: 10px; font-size: 14px; opacity: 0.8; }
-    /* Once the next-night card no longer fits beside the title (phones,
-       narrow tablets), it goes straight after the facts, ahead of the
-       buttons: the date a player came for, before anything about the app. */
-    @media (max-width: 960px) {
-      .hero { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 20px; }
-      .hero > .lead-col { display: contents; }
-      .next { order: 1; flex: none; align-self: stretch; }
-      .acts, .act-note, .share { order: 2; }
-    }
+    .next dt .tonight-tag { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--hl-bg); color: var(--hl-fg); }
+    /* The night's level on the dark card: lime bars, the card's own text colour. */
+    /* LevelBars is its own component, so these reach into it with :global. */
+    .next .next-level :global(.nl-level) { flex: none; }
+    .next .next-level :global(.nl-level-text) { color: inherit; font-size: 16px; }
+    .next .next-level :global(.nl-segs i) { background: color-mix(in srgb, currentColor 22%, transparent); }
+    .next .next-level :global(.nl-segs i.on) { background: var(--hl-bg); }
+    .newer { margin: -6px 0 0; font-size: 15px; color: var(--body); }
+    .newer strong { color: var(--ink); }
 
     .body { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding-bottom: 48px; }
     .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
@@ -230,13 +273,17 @@ const crumbs = [
     .notice svg { flex: 0 0 auto; margin-top: 1px; }
     .notice p { margin: 0; }
     .notice p + p { margin-top: 4px; font-size: 15px; }
-    .notice + .notice, .notice + .tiles { margin-top: 16px; }
+    .notice + .notice, .notice + .vtiles { margin-top: 16px; }
     /* What the club publishes, as plain rows: only the ones it has. */
-    .tiles { margin: 0; display: flex; flex-direction: column; }
-    .tiles > div { padding: 12px 0; border-top: 1px solid var(--line); }
-    .tiles > div:first-child { border-top: 0; padding-top: 0; }
-    .tiles dt { font-size: 13px; color: var(--muted); }
-    .tiles dd { margin: 4px 0 0; font-weight: 600; color: var(--body); max-width: 64ch; text-wrap: pretty; }
+    /* Visitor terms in the club's words, then what it does and doesn't publish. */
+    .terms { margin: 0; font-size: 16px; color: var(--body); max-width: 64ch; text-wrap: pretty; }
+    .vtiles { margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; }
+    .vtiles > div { padding: 14px 16px; border-radius: 12px; background: var(--row); }
+    .vtiles > div.unknown { background: none; border: 1px dashed var(--line-strong); }
+    .vtiles dt { font-size: 13px; color: var(--muted); }
+    .vtiles dd { margin: 4px 0 0; font-weight: 700; color: var(--ink); text-wrap: pretty; }
+    .vtiles .unknown dd { color: var(--muted); }
+    .nights-sub { margin: -10px 0 16px; font-size: 15px; color: var(--muted); }
     .venue { padding: 0; overflow: hidden; display: flex; flex-wrap: wrap; }
     .map { flex: 1 1 260px; min-height: 240px; position: relative; background: var(--row); }
     .venue-text { flex: 999 1 280px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
@@ -254,7 +301,10 @@ const crumbs = [
     .show-on-map:hover { color: var(--link-hover); }
     .arrow-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; min-height: 24px; }
 
+    .claim { border: 2px solid var(--hl-bg); }
+    .claim-eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--eyebrow); }
     .claim h2 { margin: 0; line-height: 1.15; }
+    .claim-note { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
     .ticks { list-style: none; margin: 16px 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: var(--body); }
     .ticks li { display: flex; gap: 10px; }
     .ticks svg { flex: 0 0 auto; margin-top: 2px; color: var(--eyebrow); }
@@ -263,7 +313,7 @@ const crumbs = [
       display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 800;
     }
     .claim details { margin-top: 14px; font-size: 14px; }
-    .claim-btn.primary { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); cursor: pointer; font: inherit; font-size: 16px; font-weight: 800; }
+    .claim-btn.primary { background: var(--hl-bg); color: var(--hl-fg); border-color: var(--hl-bg); cursor: pointer; font: inherit; font-size: 16px; font-weight: 800; }
     .claim-btn.primary:disabled { opacity: 0.6; cursor: progress; }
     .claim-btn[hidden], .claim-form[hidden], .claim-done[hidden], .claim-err[hidden] { display: none; }
     .claim-form { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
@@ -292,15 +342,15 @@ const crumbs = [
     .small { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
     .claim-jump { font-size: 14px; font-weight: 700; color: var(--ink); min-height: 24px; display: inline-flex; align-items: center; }
     #claim-h { scroll-margin-top: 24px; }
-    .share { max-width: 600px; padding: 16px 18px; border: 1px dashed var(--line-strong); border-radius: 16px; }
-    .share p { margin: 0 0 12px; font-size: 15px; color: var(--body); }
-    .share strong { color: var(--ink); }
+    .play h2 { margin: 0; font-size: 18px; }
+    .play p { margin: 6px 0 16px; font-size: 15px; color: var(--body); }
     .share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .share-btn, .share-more {
       flex: 1 1 auto; min-height: 44px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center;
       justify-content: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer;
     }
     .share-btn, .share-more { background: none; color: var(--ink); border: 1.5px solid var(--line-strong); }
+    .share-btn { min-height: 48px; border-color: var(--ink); }
     .share-btn:hover, .share-more:hover { color: var(--ink); border-color: var(--ink); }
     .share-more[hidden] { display: none; }
     .about { padding: 20px 24px; }
@@ -332,36 +382,37 @@ const crumbs = [
         {!club.takingNewPlayers && <span class="tag alert">Not taking new players right now</span>}
       </div>
       <h1>{club.name}</h1>
-      <p class="summary">{summary}</p>
+      <p class="summary">{intro}</p>
       <dl class="facts">
         <div><dt>Plays</dt><dd>{clubDaysShort(club)}</dd></div>
         {time !== 'Varies' && <div><dt>Time</dt><dd>{time}</dd></div>}
-        <div><dt>Level</dt><dd>{club.levels}</dd></div>
+        <div><dt>Level</dt><dd class={levelFact.length > 14 ? 'long' : undefined}>{levelFact}</dd></div>
         <div><dt>Visitors</dt><dd class={visitorFact.length > 14 ? 'long' : undefined}>{visitorFact === 'See below' ? <a href="#visit-h">See below</a> : visitorFact}</dd></div>
       </dl>
+      {newerPlayers && <p class="newer"><strong>Newer players:</strong> {newerPlayers}</p>}
       <div class="acts">
         {/* A claimed club has its nights and players in the app, so the app
-            leads. An unclaimed one has nothing there yet: the club's own
-            facts lead, and the app is offered as a follow, last. */}
+            leads. An unclaimed one has nothing there yet: directions lead,
+            and the app is offered as a follow, last. */}
         {club.claimed && (
           <a class="act lime" href={openLink('club', club.id, 'club-open')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>
             Open in the app
           </a>
         )}
+        <a class:list={['act', club.claimed ? 'soft' : 'lime']} href={several ? '#venue-h' : directionsUrl} {...(several ? {} : { rel: 'noopener', target: '_blank' })}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8-8-2z"></path></svg>
+          {several ? 'See the venues' : 'Directions'}
+        </a>
         {website && (
           <a class="act" href={website.href} rel="noopener" target="_blank">
             {website.label}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg>
           </a>
         )}
-        <a class="act soft" href={several ? '#venue-h' : directionsUrl} {...(several ? {} : { rel: 'noopener', target: '_blank' })}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8-8-2z"></path></svg>
-          {several ? 'See the venues' : 'Directions'}
-        </a>
         {!club.claimed && (
           // Its own src, club-follow, so its clicks and installs read apart
-          // from the old lead button's club-open.
+          // from the claimed clubs' club-open.
           <a class="act soft" href={openLink('club', club.id, 'club-follow')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>
             Follow in the app
@@ -373,28 +424,21 @@ const crumbs = [
           Also on {otherLinks.map((l, i) => <>{i > 0 && ' and '}<a href={l.href} rel="noopener" target="_blank">{l.label}</a></>)}.
         </p>
       )}
-      {!club.claimed && (
-        // A player who plays here is the club's best route to NextFour, so the
-        // ask sits in the hero, where a phone visitor sees it without scrolling.
-        <div class="share" id="share" data-text={shareText} data-url={shareUrl} data-title={`${club.name} on NextFour`}>
-          <p><strong>Play here?</strong> {club.name} isn't on NextFour yet. If your organiser puts it on, everyone pegs on and picks from their phone. Free for the club.</p>
-          <div class="share-actions">
-            <a class="share-btn" href={whatsappHref} rel="noopener" target="_blank">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"></path></svg>
-              Send on WhatsApp
-            </a>
-            <button class="share-more" id="share-more" type="button" hidden>Share another way</button>
-          </div>
-        </div>
-      )}
     </div>
+    {/* After the buttons in the source, so on a phone the next night comes
+        before anything in the sidebar; on a wide screen it sits top right. */}
     {next && (
       <dl class="next">
-        <dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>Next club night</dt>
+        <dt>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+          Next club night
+          {nextIsTonight && <span class="tonight-tag tn" data-tonight={todayIso}>Tonight</span>}
+        </dt>
         <dd class="date">{longDate(next.date)}</dd>
         <dd>{timeRange(next.item.night)}</dd>
+        <dd class="next-level"><LevelBars range={levelBars(next.item.night)} label={next.item.night.grade ? `${next.item.night.levels} · ${next.item.night.grade}` : next.item.night.levels} /></dd>
         <dd>{next.item.night.venue.name}</dd>
-        <dd class="small-dd">{next.item.night.days.length ? `Every ${DAY_NAMES[next.item.night.days[0]]}${next.item.night.days.length > 1 ? ' and more' : ''}` : 'One-off'}{club.claimed ? '' : ', from the club’s published times'}.</dd>
+        <dd class="small-dd">{scheduleNote}</dd>
       </dl>
     )}
   </section>
@@ -403,13 +447,14 @@ const crumbs = [
     <div class="main">
       <section class="box" aria-labelledby="nights-h">
         <h2 id="nights-h">Club nights</h2>
+        {graded && <p class="nights-sub">Each night is a different grade.</p>}
         <ol class="week" aria-label="Week">
           {WEEK_ORDER.map((d) => (
             <li class={playDays.has(d) ? 'on' : ''} aria-label={`${DAY_NAMES[d]}: ${playDays.has(d) ? 'club night' : 'no club night'}`}>{SHORT_DAYS[d]}</li>
           ))}
         </ol>
         <ul class="lines">
-          {dayRows(club).map((row) => <NightLine row={row} clubVenue={several ? '' : club.venue.name} detail clubTakesNewPlayers={club.takingNewPlayers} openHref={club.claimed ? openLink('session', row.night.id, 'night') : undefined} />)}
+          {dayRows(club).map((row) => <NightLine row={row} clubVenue={several ? '' : club.venue.name} detail clubTakesNewPlayers={club.takingNewPlayers} openHref={club.claimed ? openLink('session', row.night.id, 'night') : undefined} tonight={row.night.days.length > 0 && row.days.includes(todayDay) ? todayIso : undefined} />)}
         </ul>
         <p class="note">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
@@ -425,20 +470,35 @@ const crumbs = [
             <div><p><strong>Not taking new players right now</strong></p><p>Existing members can still join its nights.</p></div>
           </div>
         )}
-        {costsPublished ? (
-          <dl class="tiles">
-            {visitorPolicy && <div><dt>Visitors</dt><dd>{visitorPolicy}</dd></div>}
-            {fees && <div><dt>Costs</dt><dd>{fees}</dd></div>}
-            {prices.length > 0 && <div><dt>Session price</dt><dd>{prices.join(', ')}</dd></div>}
-          </dl>
+        {visitorPolicy ? (
+          <>
+            {/* The club's terms in its own words, then what it does and doesn't publish. */}
+            <p class="terms">{visitorPolicy}</p>
+            <dl class="vtiles">
+              {prices.length > 0
+                ? <div><dt>Session price</dt><dd>{prices.join(', ')}</dd></div>
+                : <div class="unknown"><dt>Session price</dt><dd>Not listed</dd></div>}
+              {fees
+                ? <div><dt>Costs</dt><dd>{fees}</dd></div>
+                : <div class="unknown"><dt>Membership</dt><dd>Not listed</dd></div>}
+            </dl>
+          </>
         ) : (
-          <div class="notice">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
-            <div>
-              <p><strong>Visitor terms and prices aren't published yet</strong></p>
-              <p>Check with the club before you go.{website ? ' Their website is the best place to start.' : ''}</p>
+          <>
+            <div class="notice">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+              <div>
+                <p><strong>{costsPublished ? "Visitor terms aren't published yet" : "Visitor terms and prices aren't published yet"}</strong></p>
+                <p>Check with the club before you go.{website ? ' Their website is the best place to start.' : ''}</p>
+              </div>
             </div>
-          </div>
+            {costsPublished && (
+              <dl class="vtiles">
+                {fees && <div><dt>Costs</dt><dd>{fees}</dd></div>}
+                {prices.length > 0 && <div><dt>Session price</dt><dd>{prices.join(', ')}</dd></div>}
+              </dl>
+            )}
+          </>
         )}
       </section>
 
@@ -475,9 +535,10 @@ const crumbs = [
         </section>
       ) : (
         <section class="box claim" aria-labelledby="claim-h">
+          <p class="claim-eyebrow">Run this club?</p>
           <h2 id="claim-h">Claim {shortName}</h2>
           <ul class="ticks">
-            {['Keep nights, times and levels accurate', 'Publish visitor terms and prices', 'Run a digital pegboard night, free'].map((t) => (
+            {[`Keep nights, times and ${hasGrades ? 'grades' : 'levels'} accurate`, 'Publish visitor terms and prices', 'Run a digital pegboard night, free'].map((t) => (
               <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>{t}</li>
             ))}
           </ul>
@@ -508,6 +569,7 @@ const crumbs = [
                 <p>We check every claim by hand and will email you a link, usually within a day. Open it on your phone to take the club over in the app.</p>
               </div>
               <a class="link app-link" href={openLink('club', club.id, 'claim')}>I already have the app</a>
+              <p class="claim-note">No app needed to start. We check every claim by hand, usually within a day, and can help you set up your first night.</p>
             </div>
           ) : (
             <a class="claim-btn" href={openLink('club', club.id, 'claim')}>Claim it in the app</a>
@@ -517,7 +579,7 @@ const crumbs = [
             {claimUrl ? (
               <ol class="steps">
                 <li><span class="n">1</span><span><strong>Send us your details</strong><span class="muted">A minute here, no app needed.</span></span></li>
-                <li><span class="n">2</span><span><strong>We check and email you a link</strong><span class="muted">Every claim is checked by hand, usually within a day. We'll help you set up your first night if you'd like.</span></span></li>
+                <li><span class="n">2</span><span><strong>We check and email you a link</strong><span class="muted">Every claim is checked by hand, usually within a day.</span></span></li>
                 <li><span class="n">3</span><span><strong>Open it in the NextFour app</strong><span class="muted">Free on iPhone and Android. The club and its nights are yours to manage.</span></span></li>
               </ol>
             ) : (
@@ -528,6 +590,20 @@ const crumbs = [
               </ol>
             )}
           </details>
+        </section>
+      )}
+      {!club.claimed && (
+        // For a player: the club's way onto NextFour is whoever runs it.
+        <section class="box play" id="share" aria-labelledby="play-h" data-text={shareText} data-url={shareUrl} data-title={`${club.name} on NextFour`}>
+          <h2 id="play-h">Play here?</h2>
+          <p>Ask whoever runs the nights to put them on NextFour. It's free for the club, and everyone pegs on and picks from their phone.</p>
+          <div class="share-actions">
+            <a class="share-btn" href={whatsappHref} rel="noopener" target="_blank">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"></path></svg>
+              Send to your organiser
+            </a>
+            <button class="share-more" id="share-more" type="button" hidden>Share another way</button>
+          </div>
         </section>
       )}
       <section class="box about" aria-labelledby="about-h">
@@ -612,6 +688,22 @@ const crumbs = [
     </script>
   )}
 
+  {(nextIsTonight || weekDays.includes(todayDay)) && (
+    <script is:inline>
+      // "Tonight" is worked out when the page is built. Served on a later day
+      // (a missed nightly build, a cached copy), take it off again.
+      (() => {
+        let today;
+        try { today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date()); } catch (_) { return; }
+        document.querySelectorAll('[data-tonight]').forEach((el) => {
+          if (el.dataset.tonight === today) return;
+          el.classList.remove('tonight');
+          el.querySelectorAll('.tn').forEach((t) => t.remove());
+          if (el.classList.contains('tn')) el.remove();
+        });
+      })();
+    </script>
+  )}
   {!club.claimed && (
     <script is:inline>
       // The phone's own share sheet, where there is one (Messenger, texts,
@@ -631,7 +723,8 @@ const crumbs = [
       })();
     </script>
   )}
-  <!-- The claim box speaks to an unclaimed club's organiser; this banner speaks to its players. -->
-  <AppFeaturesCompact variant={club.claimed ? 'claimed' : 'unclaimed'} clubName={club.name} src={club.claimed ? 'club-claimed' : 'club-unclaimed'} clubId={club.id} />
+  {/* Claimed clubs only: on an unclaimed page the claim and "Play here?"
+      cards already speak to organisers and players. */}
+  {club.claimed && <AppFeaturesCompact variant="claimed" clubName={club.name} src="club-claimed" clubId={club.id} />}
 
 </Directory>

@@ -20,8 +20,10 @@ interface Props {
   clubTakesNewPlayers?: boolean;
   /** A claimed club's night on its page: "See who's going" opens it in the app. */
   openHref?: string;
+  /** Today's date (YYYY-MM-DD) when the row runs today, on the club page. */
+  tonight?: string;
 }
-const { row, clubVenue, detail = false, clubTakesNewPlayers = true, openHref } = Astro.props;
+const { row, clubVenue, detail = false, clubTakesNewPlayers = true, openHref, tonight } = Astro.props;
 const n = row.night;
 const duration = durationText(n);
 const elsewhere = n.venue.name !== clubVenue ? n.venue.name : null;
@@ -29,7 +31,7 @@ const price = detail ? n.price : null;
 const membersOnly = detail && clubTakesNewPlayers && !n.takingNewPlayers;
 ---
 
-<li class="night-line" data-days={row.days.join(',')}>
+<li class:list={['night-line', { tonight }]} data-days={row.days.join(',')} data-tonight={tonight}>
   {row.label
     ? <span class="nl-day">{row.label}</span>
     : (
@@ -39,7 +41,9 @@ const membersOnly = detail && clubTakesNewPlayers && !n.takingNewPlayers;
     )}
   <span class="nl-time"><b>{timeRange(n)}</b>{duration && <small>{duration}</small>}</span>
   <LevelBars range={levelBars(n)} label={n.levels} />
-  {n.grade && <span class="nl-grade">{n.grade}</span>}
+  {n.grade
+    ? <span class="nl-grade">{n.grade}{tonight && <span class="tn"> · Tonight</span>}</span>
+    : tonight && <span class="nl-grade tn">Tonight</span>}
   {(price || membersOnly) && (
     <span class="nl-extra">
       {price}

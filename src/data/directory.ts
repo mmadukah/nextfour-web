@@ -677,6 +677,22 @@ export function longDate(iso: string): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** Today's date in the UK, as YYYY-MM-DD. */
+export function londonToday(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);
+}
+
+/**
+ * Weekdays as a run when there are three or more in a row ("Monday to
+ * Friday"), else null, so the caller can list them instead.
+ */
+export function weekRunText(days: number[]): string | null {
+  const order = [...new Set(days)].map((d) => (d + 6) % 7).sort((a, b) => a - b);
+  if (order.length < 3 || order[order.length - 1] - order[0] !== order.length - 1) return null;
+  const name = (i: number) => DAY_NAMES[(i + 1) % 7];
+  return `${name(order[0])} to ${name(order[order.length - 1])}`;
+}
+
 /** A club's own text with "GBP 12" written as "£12". */
 export function pounds(text: string): string {
   return text.replace(/\bGBP\s?(?=\d)/g, '£');
