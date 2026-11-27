@@ -568,6 +568,7 @@ const crumbs = [
               <div class="claim-done" id="claim-done" role="status" hidden>
                 <strong>Thanks, we've got it.</strong>
                 <p>We check every claim by hand and will email you a link, usually within a day. Open it on your phone to take the club over in the app.</p>
+                <p>We'll send it to <strong id="claim-to"></strong>. If that's not right, email clubs@nextfour.app.</p>
               </div>
               <a class="link app-link" href={openLink('club', club.id, 'claim')}>I already have the app</a>
               <p class="claim-note">No app needed to start. We check every claim by hand, usually within a day, and can help you set up your first night.</p>
@@ -653,6 +654,7 @@ const crumbs = [
           already_claimed: "This club has just been claimed. If that wasn't you, email clubs@nextfour.app.",
           not_found: "This club can no longer be claimed here. Email clubs@nextfour.app and we'll help.",
           rate_limited: "We've had a few claims for this already. We'll be in touch, or email clubs@nextfour.app.",
+          bad_email_domain: "We can't find that email address's domain, so our link wouldn't reach you. Check it for a typo, then try again.",
         };
         const fail = (text) => { err.textContent = text; err.hidden = false; };
         form.addEventListener('submit', async (ev) => {
@@ -673,10 +675,15 @@ const crumbs = [
             });
             const body = await res.json().catch(() => ({}));
             if (body.outcome === 'received') {
+              document.getElementById('claim-to').textContent = form.elements.email.value.trim();
               form.hidden = true;
               done.hidden = false;
               window.nfCount?.('claim-sent');
               return;
+            }
+            if (body.outcome === 'bad_email_domain') {
+              window.nfCount?.('claim-bad-email');
+              form.elements.email.focus();
             }
             fail(MESSAGES[body.outcome] || 'Something went wrong. Please try again in a minute.');
           } catch (_) {
