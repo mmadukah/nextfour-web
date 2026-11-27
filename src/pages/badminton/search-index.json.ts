@@ -3,7 +3,7 @@
 // prices and visitor terms stay on the club pages. Drop-in venues come after
 // the clubs, marked y: 'd', with their own row shape.
 import type { APIRoute } from 'astro';
-import { getDirectory, tintIndex, groupedRows, sessionCountText, daysPlural, timeRange, durationText, levelBars, dropInRows, claimedSessionId } from '../../data/directory';
+import { getDirectory, tintIndex, groupedRows, sessionCountText, daysPlural, timeRange, durationText, levelBars, dropInRows, claimedSessionId, playTags } from '../../data/directory';
 
 export const GET: APIRoute = async () => {
   const dir = await getDirectory();
@@ -25,10 +25,11 @@ export const GET: APIRoute = async () => {
     // The card's grouped session rows, as the area pages draw them: days
     // (Monday first), a one-off's date label, the strip's text alternative,
     // time, duration, level bars, level words, the venue when it is not
-    // the club's usual one, and the club's grade for the night.
+    // the club's usual one, the club's grade for the night, and Ladies or
+    // Men only and the shuttles (empty when the club has said neither).
     s: groupedRows(c).map((r) => [
       r.days, r.label, daysPlural(r.days), timeRange(r.night), durationText(r.night), levelBars(r.night), r.night.levels,
-      r.night.venue.name !== c.venue.name ? r.night.venue.name : null, r.night.grade,
+      r.night.venue.name !== c.venue.name ? r.night.venue.name : null, r.night.grade, playTags(r.night),
     ]),
     k: sessionCountText(c),
   }));

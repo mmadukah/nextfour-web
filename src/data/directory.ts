@@ -37,6 +37,13 @@ interface RawSession {
   /** The club's grades the night is for, in the club's order (20261030000000). */
   grades?: string[];
   accepting_new_players: boolean;
+  /**
+   * The shuttles the night uses, null when not stated (20261119000000).
+   * Absent from a response made before that migration.
+   */
+  shuttle?: string | null;
+  /** 'mixed', 'ladies' or 'men'; absent before 20261119000000, read as mixed. */
+  gender?: string | null;
   venue: RawVenue | null;
 }
 interface RawClub {
@@ -97,6 +104,10 @@ export interface Night {
   levelRange: [number, number];
   /** The club's grade for the night ("Grade 3", "Feathers"), or null. */
   grade: string | null;
+  /** "Ladies only" or "Men only"; null for a night anyone can play. */
+  who: string | null;
+  /** "Feather shuttles", or null when the club has not said. */
+  shuttles: string | null;
   takingNewPlayers: boolean;
   venue: RawVenue;
 }
@@ -289,6 +300,22 @@ function gradeText(grades: string[]): string | null {
   return listText(names);
 }
 
+/** "Ladies only" or "Men only"; null for mixed, missing or an unknown value. */
+function whoText(gender: string | null | undefined): string | null {
+  return { ladies: 'Ladies only', men: 'Men only' }[gender ?? ''] ?? null;
+}
+
+/** "Feather shuttles"; null when not stated or an unknown value. */
+function shuttleText(shuttle: string | null | undefined): string | null {
+  const word = { plastic: 'Plastic', hybrid: 'Hybrid', feather: 'Feather' }[shuttle ?? ''];
+  return word ? `${word} shuttles` : null;
+}
+
+/** A night's who-can-play and shuttles, in that order, leaving out what is unsaid. */
+export function playTags(n: Night): string[] {
+  return [n.who, n.shuttles].filter((t): t is string => t != null);
+}
+
 function levelsText(levels: string[]): string {
   if (levels.length === 0 || levels.length >= ALL_LEVELS) return 'All levels';
   if (levels.length === 1) return levels[0];
@@ -334,6 +361,8 @@ function shape(raw: RawDirectory): Directory {
       levels: levelsText(s.levels),
       levelRange: levelRange(s.levels),
       grade: gradeText(s.grades ?? []),
+      who: whoText(s.gender),
+      shuttles: shuttleText(s.shuttle),
       takingNewPlayers: s.accepting_new_players,
       venue: s.venue ?? venue,
     }));
@@ -495,6 +524,9 @@ function dropInVenues(raw: RawDropIn[]): DropInVenue[] {
         levels: levelsText(s.levels),
         levelRange: levelRange(s.levels),
         grade: null,
+        // web_directory() sends neither for a drop-in.
+        who: null,
+        shuttles: null,
         takingNewPlayers: s.accepting_new_players,
         venue: s.venue,
       },
@@ -833,7 +865,7 @@ export function clubDaysShort(club: Club): string {
 
 /**
  * One row for sessions that differ only in their day: same start, end, level,
- * grade and venue (and price and membership rule, so a merged row never shows the
+ * grade, who can play, shuttles and venue (and price and membership rule, so a merged row never shows the
  * wrong price). A one-off keeps its own row, labelled with its date.
  */
 export interface GroupRow {
@@ -860,7 +892,7 @@ export function groupedRows(club: Club): GroupRow[] {
       rows.push({ days: r.day == null ? [] : [r.day], label: r.label, night: n });
       continue;
     }
-    const key = [n.start, n.end ?? '', n.levels, n.grade ?? '', n.venue.name, n.price ?? '', n.takingNewPlayers].join('|');
+    const key = [n.start, n.end ?? '', n.levels, n.grade ?? '', n.who ?? '', n.shuttles ?? '', n.venue.name, n.price ?? '', n.takingNewPlayers].join('|');
     let row = byKey.get(key);
     if (!row) {
       row = { days: [], label: null, night: n };

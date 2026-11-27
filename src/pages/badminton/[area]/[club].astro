@@ -15,7 +15,7 @@ import VenueMap from '../../../components/directory/VenueMap.astro';
 import {
   getDirectory, clubDaysText, checkedText, shortDate, townOf, nearbyClubs, nextDate, sortedRows, dayRows,
   addressLines, clubTimeText, clubDaysShort, fitTitle, fitDescription, slugify, openLink, soonest, longDate, timeRange, pounds,
-  DAY_NAMES, SHORT_DAYS, WEEK_ORDER, claimEndpoint, londonToday, weekRunText, daysPlural, levelBars, type Club,
+  DAY_NAMES, SHORT_DAYS, WEEK_ORDER, claimEndpoint, londonToday, weekRunText, daysPlural, levelBars, playTags, type Club,
 } from '../../../data/directory';
 
 export async function getStaticPaths() {
@@ -437,6 +437,7 @@ const crumbs = [
         <dd class="date">{longDate(next.date)}</dd>
         <dd>{timeRange(next.item.night)}</dd>
         <dd class="next-level"><LevelBars range={levelBars(next.item.night)} label={next.item.night.grade ? `${next.item.night.levels} · ${next.item.night.grade}` : next.item.night.levels} /></dd>
+        {playTags(next.item.night).length > 0 && <dd>{playTags(next.item.night).join(' · ')}</dd>}
         <dd>{next.item.night.venue.name}</dd>
         <dd class="small-dd">{scheduleNote}</dd>
       </dl>

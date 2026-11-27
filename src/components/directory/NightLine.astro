@@ -2,14 +2,15 @@
 // One row of sessions that share a time, level, grade and venue: a 7-day strip of
 // the days they run (or the row's label instead: a one-off's date, or the
 // day name on the club page), the time and how long, the level, the club's
-// grade for it (after the level, so rows with and without one line up), and a pin
+// grade for it (after the level, so rows with and without one line up), Ladies
+// or Men only and the shuttles when the club has said, and a pin
 // line when the venue is not the club's usual one. A night filter dims rows that don't include that day (.dim) and lights
 // its cell (.hl). Styles: src/styles/club-card.css, shared with the finder's
 // results, which build the same markup in its script. On the club page the
 // venue is a link that shows it on the page's map (VenueMap, data-focus).
 import { slugify } from '../../data/directory';
 import LevelBars from './LevelBars.astro';
-import { durationText, timeRange, levelBars, daysPlural, DAY_LETTERS, WEEK_ORDER, type GroupRow } from '../../data/directory';
+import { durationText, timeRange, levelBars, daysPlural, playTags, DAY_LETTERS, WEEK_ORDER, type GroupRow } from '../../data/directory';
 
 interface Props {
   row: GroupRow;
@@ -42,6 +43,7 @@ const membersOnly = detail && clubTakesNewPlayers && !n.takingNewPlayers;
   <span class="nl-time"><b>{timeRange(n)}</b>{duration && <small>{duration}</small>}</span>
   <LevelBars range={levelBars(n)} label={n.levels} />
   {n.grade && <span class="nl-grade">{n.grade}</span>}
+  {playTags(n).map((t) => <span class="nl-tag">{t}</span>)}
   {tonight && <span class="nl-tonight tn">Tonight</span>}
   {(price || membersOnly) && (
     <span class="nl-extra">

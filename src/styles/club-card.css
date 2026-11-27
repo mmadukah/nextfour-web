@@ -57,6 +57,11 @@
   flex: 0 1 auto; max-width: 100%; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   background: var(--tag2-bg); color: var(--tag2-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* Ladies only / Men only and the shuttles: outlined, so the grade stays the one filled pill. */
+.nl-tag {
+  flex: 0 1 auto; max-width: 100%; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .nl-level { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; }
 .nl-segs { display: flex; gap: 3px; }
 .nl-segs i { display: block; width: 22px; height: 8px; border-radius: 2px; background: var(--seg-off); }
