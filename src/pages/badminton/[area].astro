@@ -12,7 +12,7 @@ import { offerLd, organizerLd } from '../../data/event-ld';
 import ClubCard from '../../components/directory/ClubCard.astro';
 import DropInCard from '../../components/directory/DropInCard.astro';
 import {
-  getDirectory, nearbyLinks, weeklyNights, newestCheck, checkedText, weeklyDropIns, groupedRows, dropInRows,
+  getDirectory, nearbyLinks, weeklyNights, newestCheck, freshCheckedText, weeklyDropIns, groupedRows, dropInRows,
   nextDate, fitTitle, fitDescription, timeRange, DAY_NAMES, SHORT_DAYS, WEEK_ORDER, type Area,
 } from '../../data/directory';
 
@@ -47,7 +47,8 @@ const nearby = nearbyLinks(dir, area);
 const kmText = (km: number) => (km < 1 ? 'Under 1 km' : `${Math.round(km)} km`);
 const site = Astro.site!;
 const newest = newestCheck(area.clubs);
-const checked = checkedText(newest);
+// Only a recent date goes in the snippet; the page shows "Last checked" either way.
+const checked = freshCheckedText(newest);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // The week in one line, in place of a stat card: the night picker below already counts each day.

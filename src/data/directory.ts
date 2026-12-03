@@ -576,6 +576,19 @@ export function checkedText(d: Date | null): string | null {
   return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 }
 
+/** How long a check date stays worth putting in a search snippet. */
+export const FRESH_CHECK_DAYS = 42;
+
+/**
+ * The check date for a meta description, only while it is recent. An old
+ * date in a Google snippet ("Updated 19 September") reads as a stale page
+ * and costs clicks; the page itself still says when it was last checked.
+ */
+export function freshCheckedText(d: Date | null, now = new Date()): string | null {
+  if (!d || now.getTime() - d.getTime() > FRESH_CHECK_DAYS * 86_400_000) return null;
+  return checkedText(d);
+}
+
 /**
  * The town for a page title: the last part of an address before the
  * postcode, or the area's name when that part doesn't look like a town.
