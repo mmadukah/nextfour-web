@@ -13,7 +13,7 @@ import NightLine from '../../../components/directory/NightLine.astro';
 import LevelBars from '../../../components/directory/LevelBars.astro';
 import VenueMap from '../../../components/directory/VenueMap.astro';
 import {
-  getDirectory, clubDaysText, checkedText, shortDate, townOf, nearbyClubs, nextDate, sortedRows, dayRows,
+  getDirectory, clubDaysText, checkedText, freshCheckedText, shortDate, townOf, nearbyClubs, nextDate, sortedRows, dayRows,
   addressLines, clubTimeText, clubDaysShort, fitTitle, fitDescription, slugify, openLink, soonest, longDate, timeRange, pounds,
   DAY_NAMES, SHORT_DAYS, WEEK_ORDER, claimEndpoint, londonToday, weekRunText, daysPlural, levelBars, playTags, type Club,
 } from '../../../data/directory';
@@ -32,6 +32,8 @@ const area = dir.areas.find((a) => a.slug === club.areaSlug)!;
 const town = townOf(club.venue, club.areaName);
 const days = clubDaysText(club);
 const checked = checkedText(club.lastChecked);
+// Only a recent date goes in the snippet; the page shows "Last checked" either way.
+const freshChecked = freshCheckedText(club.lastChecked);
 const nearby = nearbyClubs(dir, club);
 const site = Astro.site!;
 const pageUrl = new URL(club.url, site).href;
@@ -58,7 +60,7 @@ const title = fitTitle([
 const description = fitDescription([
   `${club.name} plays badminton at ${club.venue.name}${days ? ` on ${days}` : ''}.`,
   'Times, levels, visitor terms and how to join.',
-  checked ? `Checked ${checked}.` : '',
+  freshChecked ? `Checked ${freshChecked}.` : '',
 ]);
 
 const summary = [
