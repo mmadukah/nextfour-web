@@ -66,12 +66,14 @@ const anyStoreLive = PLAY_URL !== null || APP_STORE_URL !== null;
     // A club wins when both are given, as in the app.
     const kind = uuid.test(params.get('club') || '') ? 'club' : uuid.test(params.get('session') || '') ? 'session' : null;
     const id = kind ? params.get(kind).toLowerCase() : null;
+    // A club's Follow button: the app follows it once they have an account.
+    const follow = kind === 'club' && params.get('action') === 'follow';
     const src = (params.get('src') || 'open').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'open';
 
     const play = document.getElementById('play');
     const appStore = document.getElementById('appstore');
     const tracking = 'utm_source=nextfour_web&utm_campaign=' + src;
-    if (play) play.href += '&referrer=' + encodeURIComponent((id ? kind + '=' + id + '&' : '') + tracking);
+    if (play) play.href += '&referrer=' + encodeURIComponent((id ? kind + '=' + id + '&' : '') + (follow ? 'action=follow&' : '') + tracking);
     if (appStore && APP_STORE_CAMPAIGN_PREFIX) appStore.href = APP_STORE_CAMPAIGN_PREFIX + encodeURIComponent(src);
 
     // Words for the club or session, named once its name arrives. The app
@@ -103,11 +105,11 @@ const anyStoreLive = PLAY_URL !== null || APP_STORE_URL !== null;
       document.querySelector('#steps .carried').hidden = !CARRIED;
       document.querySelector('#steps .not-carried').hidden = CARRIED;
       const openApp = document.getElementById('open-app');
-      openApp.href = 'app.nextfour.mobile://app/' + (kind === 'club' ? 'clubs/' : 'sessions/') + id;
+      openApp.href = 'app.nextfour.mobile://app/' + (kind === 'club' ? 'clubs/' : 'sessions/') + id + (follow ? '?follow=1' : '');
       openApp.hidden = false;
       if (appStore && CARRIED) appStore.addEventListener('click', async (event) => {
         event.preventDefault();
-        const link = location.origin + '/open?' + kind + '=' + id;
+        const link = location.origin + '/open?' + kind + '=' + id + (follow ? '&action=follow' : '');
         try {
           await Promise.race([
             navigator.clipboard.writeText(link),

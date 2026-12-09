@@ -637,8 +637,14 @@ export function claimEndpoint(): string | null {
   return dir ? new URL('web-club-claim', dir).href : null;
 }
 
-export function openLink(kind: 'club' | 'session', id: string, src: string): string {
-  return `/open?${new URLSearchParams({ [kind]: id, src })}`;
+/**
+ * The /open hand-off for a club or session. `action: 'follow'` (a club's
+ * Follow button) rides through install and sign-up, so the app lands the new
+ * account already following (app plan FOLLOW_INTENT_THROUGH_SIGN_UP.md). Apps
+ * before it ignore the action and just open the club.
+ */
+export function openLink(kind: 'club' | 'session', id: string, src: string, action?: 'follow'): string {
+  return `/open?${new URLSearchParams({ [kind]: id, ...(action ? { action } : {}), src })}`;
 }
 
 /** A claimed session at the listing, the one its Join in the app opens. */

@@ -415,7 +415,7 @@ const crumbs = [
         {!club.claimed && (
           // Its own src, club-follow, so its clicks and installs read apart
           // from the claimed clubs' club-open.
-          <a class="act soft" href={openLink('club', club.id, 'club-follow')}>
+          <a class="act soft" href={openLink('club', club.id, 'club-follow', 'follow')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 18h2"></path></svg>
             Follow in the app
           </a>
