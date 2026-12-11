@@ -57,13 +57,14 @@ const facts = area.clubs.length > 0
   : dropIns > 0 ? `${plural(dropIns, 'drop-in session')} a week` : '';
 const title = fitTitle(area.clubs.length && dropIns
   ? [
-    // With drop-ins too, leads with "Badminton in <area>": it matches "badminton near me"
-    // and "badminton <area>" searches, which want anywhere to play, not only a club.
-    `Badminton in ${area.name}: ${plural(area.clubs.length, 'club')} and drop-in sessions | NextFour`,
-    `Badminton in ${area.name}: clubs and drop-in sessions | NextFour`,
-    `Badminton in ${area.name}: clubs and drop-ins | NextFour`,
-    `Badminton in ${area.name}: clubs and drop-ins`,
-    `Badminton in ${area.name}`,
+    // Leads with "Badminton clubs in <area>" like the clubs-only pages: "badminton clubs
+    // <area>" is what people search, and the old "Badminton in <area>" lead (21 Nov to
+    // 11 Dec 2026) lost it to sites that kept the phrase. The drop-ins still follow.
+    `Badminton clubs in ${area.name}: ${plural(area.clubs.length, 'club')}, plus drop-in sessions | NextFour`,
+    `Badminton clubs in ${area.name}: ${plural(area.clubs.length, 'club')}, plus drop-ins | NextFour`,
+    `Badminton clubs in ${area.name} and drop-in sessions | NextFour`,
+    `Badminton clubs in ${area.name} and drop-ins | NextFour`,
+    `Badminton clubs in ${area.name}`,
   ]
   : area.clubs.length
   ? [
