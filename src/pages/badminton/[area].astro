@@ -80,7 +80,9 @@ const what = [
   dropIns ? `${plural(dropIns, 'drop-in session')} you can book` : '',
 ].filter(Boolean).join(', plus ');
 const description = fitDescription([
-  `Where to play badminton in ${area.name}: ${what}.`,
+  // "Social badminton" is a phrase people search (Trends, Dec 2026) and every
+  // club night and drop-in listed is social play, so the snippet says so.
+  `Where to play social badminton in ${area.name}: ${what}.`,
   'Days, times, venues and levels.',
   checked ? `Updated ${checked}.` : '',
 ]);
@@ -205,7 +207,7 @@ const allHeading = `${plural(area.clubs.length, 'club')}, ${plural(nights, 'nigh
     <div>
       <h1><span class="h1-lead">{area.clubs.length > 0 ? 'Badminton clubs in' : 'Badminton in'}</span> {area.name}</h1>
       <p class="intro">
-        Where to play badminton in {area.name} this week.{' '}
+        Where to play social badminton in {area.name} this week.{' '}
         {area.clubs.length > 0 ? 'Every club below shows its nights, times, venue and playing level.' : 'Drop-in sessions below show their days, times and prices.'}
       </p>
       <p class="week-line">
@@ -266,7 +268,7 @@ const allHeading = `${plural(area.clubs.length, 'club')}, ${plural(nights, 'nigh
   {area.dropIns.length > 0 && (
     <section class="dropins" aria-labelledby="dropins-h">
       <h2 class="h-results" id="dropins-h">Drop-in sessions in {area.name}</h2>
-      <p class="lede">Sessions you can turn up to without joining a club. Book and pay for each one with the venue.</p>
+      <p class="lede">Social sessions you can turn up to without joining a club. Book and pay for each one with the venue.</p>
       <div class="clubs">
         {area.dropIns.map((v) => <DropInCard venue={v} />)}
       </div>
