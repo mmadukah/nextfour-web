@@ -1,6 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { getDirectory, lastModByPath } from './src/data/directory.ts';
+
+/** @type {Map<string, Date> | undefined} */
+let lastMods;
 
 const LOCALES = ['en', 'fr'];
 
@@ -28,7 +32,14 @@ export default defineConfig({
       // The app hand-off pages do nothing without the code or id their link
       // carries (and club-claim and open are noindex), so they stay out of the sitemap.
       filter: (page) => !/\/(claim|club-claim|join|open)\/?$/.test(new URL(page).pathname),
-      serialize: (item) => ({ ...item, url: toPublicUrl(item.url) }),
+      // Directory pages carry the newest check date they show as lastmod, so a
+      // re-check tells Google which pages changed. Other pages carry none.
+      serialize: async (item) => {
+        const url = toPublicUrl(item.url);
+        lastMods ??= lastModByPath(await getDirectory());
+        const d = lastMods.get(new URL(url).pathname);
+        return d ? { ...item, url, lastmod: d.toISOString().slice(0, 10) } : { ...item, url };
+      },
     }),
   ],
   // 'preserve' keeps each route's on-disk shape: index pages stay as

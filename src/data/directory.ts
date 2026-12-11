@@ -832,6 +832,28 @@ export function newestCheck(clubs: Club[]): Date | null {
   return t ? new Date(t) : null;
 }
 
+/**
+ * The sitemap's lastmod for each directory page, keyed by path: the newest
+ * check date the page shows. A club page takes its club's, a venue page its
+ * sessions', a town page the newest of its clubs and drop-ins, and the
+ * badminton index the newest of all. A page with no check date gets none.
+ */
+export function lastModByPath(dir: Directory): Map<string, Date> {
+  const out = new Map<string, Date>();
+  const newest = (dates: (Date | null)[]) => {
+    const t = Math.max(0, ...dates.map((d) => d?.getTime() ?? 0));
+    return t ? new Date(t) : null;
+  };
+  const put = (path: string, d: Date | null) => { if (d) out.set(path, d); };
+  for (const c of dir.clubs) put(c.url, c.lastChecked);
+  for (const v of dir.venues) put(v.url, v.lastChecked);
+  for (const a of dir.areas) {
+    put(a.url, newest([newestCheck(a.clubs), ...a.venues.map((v) => v.lastChecked)]));
+  }
+  put('/badminton.html', newest([...out.values()]));
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Club details page
 // ---------------------------------------------------------------------------
