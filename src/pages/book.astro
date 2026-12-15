@@ -1,0 +1,120 @@
+---
+// Book a place on one night of a club session:
+// https://nextfour.app/book?s=<session id>&d=<YYYY-MM-DD>[&c=<invite code>]
+// (racket-manager-app, docs/plans/CLUB_NIGHT_BOOKING.md, "Booking flow for
+// players").
+//
+// The host shares this link in the club's WhatsApp group. Two situations:
+//
+//   * The app is installed. The App Link (Android) or universal link
+//     (iPhone) hands the URL to the app, which opens the night there.
+//   * It is not. This page shows the night and books it. Booking needs a
+//     NextFour account (Google, Apple or an email code), not the app.
+//
+// Everything is fetched in the browser: the site is static, and the night,
+// the places left and the player's own booking change by the minute. The
+// server decides every outcome (a place or the waiting list, member or
+// visitor price, the visitor limit); this page shows what it says.
+import Base from '../layouts/Base.astro';
+import { PLAY_URL, APP_STORE_URL } from '../store-links';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../supabase-config';
+import '../styles/handoff.css';
+import '../styles/book.css';
+
+---
+
+<Base
+  title="Book a night | NextFour"
+  description="Book your place at a club night on NextFour."
+  ogDescription="Take a place for the night, or join the waiting list."
+>
+  <meta slot="head" name="robots" content="noindex" />
+
+  <main
+    class="card book"
+    id="book"
+    data-url={SUPABASE_URL ?? ''}
+    data-key={SUPABASE_ANON_KEY ?? ''}
+    data-play={PLAY_URL ?? ''}
+    data-appstore={APP_STORE_URL ?? ''}
+  >
+    <p class="eyebrow" id="club"></p>
+    <h1 id="title">Book a night</h1>
+    <p class="when" id="when"></p>
+    <p class="where" id="where"></p>
+
+    <div id="loading" class="muted">Loading the night...</div>
+    <div id="problem" class="notice notice-warn" hidden></div>
+
+    <section id="night" hidden>
+      <div class="facts">
+        <div class="fact"><span class="label">Price</span><span id="price"></span></div>
+        <div class="fact"><span class="label">Places</span><span id="places"></span></div>
+      </div>
+      <p id="pay-ways" class="muted small"></p>
+
+      <div id="notes"></div>
+
+      <div id="mine" hidden>
+        <div id="status" class="status"></div>
+        <div id="pay" class="pay" hidden></div>
+        <button id="paid" class="btn" type="button" hidden>I've paid</button>
+        <p id="paid-note" class="muted small" hidden>Thanks. The host will tick you off once they see it.</p>
+        <button id="cancel" class="btn btn-secondary" type="button" hidden>Cancel my place</button>
+      </div>
+
+      <button id="book-btn" class="btn" type="button" hidden>Book my place</button>
+      <p id="cancel-rule" class="muted small"></p>
+    </section>
+
+    <section id="signin" class="panel" hidden>
+      <h2>Sign in to book</h2>
+      <p class="small">Use your NextFour account, or make one now. You don't need the app.</p>
+      <button class="btn btn-secondary" type="button" data-provider="google">Continue with Google</button>
+      <button class="btn btn-secondary" type="button" data-provider="apple">Continue with Apple</button>
+      <form id="email-form" class="stack" novalidate>
+        <label for="email">Or use your email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+        <button class="btn" type="submit">Email me a code</button>
+      </form>
+      <form id="code-form" class="stack" novalidate hidden>
+        <label for="code">Enter the 6-digit code we sent to <span id="sent-to"></span></label>
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+        <button class="btn" type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="about-you" class="panel" hidden>
+      <h2>Before you book</h2>
+      <p class="small">The host sees your name on the list.</p>
+      <form id="about-form" class="stack" novalidate>
+        <label for="firstname">First name</label>
+        <input id="firstname" autocomplete="given-name" required />
+        <label for="surname">Surname</label>
+        <input id="surname" autocomplete="family-name" />
+        <label class="check">
+          <input id="terms" type="checkbox" required />
+          <span>I'm 13 or over and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+        </label>
+        <button class="btn" type="submit">Continue</button>
+      </form>
+    </section>
+
+    <section class="get-app">
+      <p class="small">Get the app for reminders, to hear if a place comes up, and to see the courts on the night.</p>
+      {PLAY_URL && <a id="play" class="btn btn-secondary" href={PLAY_URL}>Get it on Google Play</a>}
+      {APP_STORE_URL && <a id="appstore" class="btn btn-secondary" href={APP_STORE_URL}>Download on the App Store</a>}
+      <a id="open-app" class="link small" href="#" hidden>I already have the app</a>
+    </section>
+
+    <p id="signed-in" class="muted small" hidden>
+      Signed in as <span id="who"></span>. <a href="#" id="signout">Sign out</a>
+    </p>
+
+  </main>
+
+  <script>
+    import { initBookingPage } from '../scripts/book';
+    initBookingPage(document.getElementById('book') as HTMLElement);
+  </script>
+</Base>

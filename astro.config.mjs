@@ -31,7 +31,7 @@ export default defineConfig({
     sitemap({
       // The app hand-off pages do nothing without the code or id their link
       // carries (and club-claim and open are noindex), so they stay out of the sitemap.
-      filter: (page) => !/\/(claim|club-claim|join|open)\/?$/.test(new URL(page).pathname),
+      filter: (page) => !/\/(book|claim|club-claim|join|open)\/?$/.test(new URL(page).pathname),
       // Directory pages carry the newest check date they show as lastmod, so a
       // re-check tells Google which pages changed. Other pages carry none.
       serialize: async (item) => {
